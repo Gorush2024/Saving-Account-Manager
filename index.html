@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Savings Account Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    h1 {
+      color: #333;
+    }
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      margin: 10px 0;
+      padding: 10px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💸 Savings Account Manager</h1>
+    <p><strong>Current Balance:</strong> MVR <span id="balance">0</span></p>
+
+    <input type="number" id="amount" placeholder="Enter amount" />
+    <input type="text" id="note" placeholder="Transaction note (e.g. 'Salary', 'Snacks')" />
+    <button onclick="deposit()">Deposit</button>
+    <button onclick="withdraw()">Withdraw</button>
+
+    <h3>📅 Savings Projection</h3>
+    <input type="number" id="saveAmount" placeholder="Amount to save per period" />
+    <select id="frequency">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+      <option value="yearly">Yearly</option>
+    </select>
+    <input type="number" id="duration" placeholder="Duration (in number of periods)" />
+    <button onclick="calculateProjection()">Calculate</button>
+    <p id="projectionResult"></p>
+
+    <h3>🧾 Transaction History (Sheet View)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Amount (MVR)</th>
+          <th>Note</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="historyTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let balance = 0;
+    let history = [];
+
+    // Load from localStorage
+    window.onload = function () {
+      const savedBalance = localStorage.getItem("balance");
+      const savedHistory = localStorage.getItem("history");
+      if (savedBalance) balance = parseFloat(savedBalance);
+      if (savedHistory) history = JSON.parse(savedHistory);
+      updateUI();
+    };
+
+    function updateUI() {
+      document.getElementById("balance").textContent = balance.toFixed(2);
+      const historyTable = document.getElementById("historyTable");
+      historyTable.innerHTML = "";
+      history.forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.type}</td>
+          <td>${item.amount.toFixed(2)}</td>
+          <td>${item.note}</td>
+          <td>${item.date}</td>
+        `;
+        historyTable.appendChild(row);
+      });
+
+      // Save to localStorage
+      localStorage.setItem("balance", balance);
+      localStorage.setItem("history", JSON.stringify(history));
+    }
+
+    function deposit() {
+      const amount = parseFloat(document.getElementById("amount").value);
+      const note = document.getElementById("note").value || "Deposit";
+      if (!isNaN(amount) && amount > 0) {
+        balance += amount;
+        history.push({ type: "Deposit", amount, note, date: new Date().toLocaleString() });
+        updateUI();
+        clearInputs();
+      }
+    }
+
+    function withdraw() {
+      const amount = parseFloat(document.getElementById("amount").value);
+      const note = document.getElementById("note").value || "Withdraw";
+      if (!isNaN(amount) && amount > 0 && amount <= balance) {
+        balance -= amount;
+        history.push({ type: "Withdraw", amount, note, date: new Date().toLocaleString() });
+        updateUI();
+        clearInputs();
+      }
+    }
+
+    function calculateProjection() {
+      const saveAmount = parseFloat(document.getElementById("saveAmount").value);
+      const frequency = document.getElementById("frequency").value;
+      const duration = parseInt(document.getElementById("duration").value);
+      if (!isNaN(saveAmount) && !isNaN(duration)) {
+        const total = saveAmount * duration;
+        document.getElementById("projectionResult").textContent =
+          `You will save MVR ${total.toFixed(2)} over ${duration} ${frequency}(s).`;
+      }
+    }
+
+    function clearInputs() {
+      document.getElementById("amount").value = "";
+      document.getElementById("note").value = "";
+    }
+  </script>
+</body>
+</html>
